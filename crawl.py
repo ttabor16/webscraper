@@ -25,3 +25,25 @@ def get_first_paragraph_from_html(html: str) -> str:
     if isinstance(paragraph_tag, Tag):
         return paragraph_tag.get_text(strip=True)
     return ""
+
+def get_urls_from_html(html, base_url) -> list[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    urls = []
+    for a_tag in soup.find_all("a", href=True):
+        href = a_tag["href"]
+        if href.startswith("http://") or href.startswith("https://"):
+            urls.append(href)
+        elif href.startswith("/"):
+            urls.append(base_url.rstrip("/") + href)
+    return urls
+
+def get_images_from_html(html, base_url) -> list[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    images = []
+    for img_tag in soup.find_all("img", src=True):
+        src = img_tag["src"]
+        if src.startswith("http://") or src.startswith("https://"):
+            images.append(src)
+        elif src.startswith("/"):
+            images.append(base_url.rstrip("/") + src)
+    return images
