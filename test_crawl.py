@@ -1,5 +1,5 @@
 import unittest
-from crawl import get_first_paragraph_from_html, get_heading_from_html, get_images_from_html, get_urls_from_html, normalize_url
+from crawl import get_first_paragraph_from_html, get_heading_from_html, get_images_from_html, get_urls_from_html, normalize_url, extract_page_data
 
 class TestCrawl(unittest.TestCase):
     def test_trailing_slash(self):
@@ -83,6 +83,73 @@ class TestCrawl(unittest.TestCase):
         input_body = '<html><body><img src="https://crawler-test.com/image.png" alt="Boot.dev"><img src="https://crawler-test.com/other.png" alt="Boot.dev"></body></html>'
         actual = get_images_from_html(input_body, input_url)
         expected = ["https://crawler-test.com/image.png", "https://crawler-test.com/other.png"]
+        self.assertEqual(actual, expected)
+
+    def test_extract_page_data_basic(self):
+        input_url = "https://crawler-test.com"
+        input_body = """<html><body>
+            <h1>Test Title</h1>
+            <p>This is the first paragraph.</p>
+            <a href="/link1">Link 1</a>
+            <img src="/image1.jpg" alt="Image 1">
+        </body></html>"""
+        actual = extract_page_data(input_body, input_url)
+        expected = {
+            "url": "https://crawler-test.com",
+            "heading": "Test Title",
+            "first_paragraph": "This is the first paragraph.",
+            "outgoing_links": ["https://crawler-test.com/link1"],
+            "image_urls": ["https://crawler-test.com/image1.jpg"],
+        }
+        self.assertEqual(actual, expected)
+
+    def test_extract_page_data_no_heading(self):
+        input_url = "https://crawler-test.com"
+        input_body = """<html><body>
+            <p>This is the first paragraph.</p>
+            <a href="/link1">Link 1</a>
+            <img src="/image1.jpg" alt="Image 1">
+        </body></html>"""
+        actual = extract_page_data(input_body, input_url)
+        expected = {
+            "url": "https://crawler-test.com",
+            "heading": "",
+            "first_paragraph": "This is the first paragraph.",
+            "outgoing_links": ["https://crawler-test.com/link1"],
+            "image_urls": ["https://crawler-test.com/image1.jpg"],
+        }
+        self.assertEqual(actual, expected)
+
+    def test_extract_page_data_no_images(self):
+        input_url = "https://crawler-test.com"
+        input_body = """<html><body>
+            <p>This is the first paragraph.</p>
+            <a href="/link1">Link 1</a>
+        </body></html>"""
+        actual = extract_page_data(input_body, input_url)
+        expected = {
+            "url": "https://crawler-test.com",
+            "heading": "",
+            "first_paragraph": "This is the first paragraph.",
+            "outgoing_links": ["https://crawler-test.com/link1"],
+            "image_urls": [],
+        }
+        self.assertEqual(actual, expected)
+
+    def test_extract_page_data_no_links(self):
+        input_url = "https://crawler-test.com"
+        input_body = """<html><body>
+            <p>This is the first paragraph.</p>
+            <img src="/image1.jpg" alt="Image 1">
+        </body></html>"""
+        actual = extract_page_data(input_body, input_url)
+        expected = {
+            "url": "https://crawler-test.com",
+            "heading": "",
+            "first_paragraph": "This is the first paragraph.",
+            "outgoing_links": [],
+            "image_urls": ["https://crawler-test.com/image1.jpg"],
+        }
         self.assertEqual(actual, expected)
     
 
