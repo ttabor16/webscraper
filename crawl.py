@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 from bs4 import BeautifulSoup, Tag
 from typing import TypedDict
+import requests
 
 class PageData(TypedDict):
     url: str
@@ -64,3 +65,14 @@ def extract_page_data(html: str, base_url: str) -> PageData:
         "outgoing_links": get_urls_from_html(html, base_url),
         "image_urls": get_images_from_html(html, base_url)
     }
+
+def get_html(url: str) -> str:
+    try:
+        response = requests.get(url, headers={"User-Agent": "BootCrawler/1.0"})
+        if response.headers.get("Content-Type", "").split(";")[0] != "text/html":
+            raise ValueError(f"URL {url} did not return HTML content")
+        if response.status_code >= 400:
+            raise ValueError(f"URL {url} returned status code {response.status_code}")
+        return response.text
+    except requests.RequestException as e:
+        raise ValueError(f"Error fetching {url}: {e}")
