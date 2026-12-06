@@ -1,4 +1,4 @@
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
 from bs4 import BeautifulSoup, Tag
 from typing import TypedDict
 import requests
@@ -40,10 +40,7 @@ def get_urls_from_html(html, base_url) -> list[str]:
     urls = []
     for a_tag in soup.find_all("a", href=True):
         href = a_tag["href"]
-        if href.startswith("http://") or href.startswith("https://"):
-            urls.append(href)
-        elif href.startswith("/"):
-            urls.append(base_url.rstrip("/") + href)
+        urls.append(urljoin(base_url, href))
     return urls
 
 def get_images_from_html(html, base_url) -> list[str]:
@@ -76,3 +73,23 @@ def get_html(url: str) -> str:
         return response.text
     except requests.RequestException as e:
         raise ValueError(f"Error fetching {url}: {e}")
+
+def crawl_page(base_url: str, current_url=None, page_data=None)-> dict:
+    base_url_domain = urlsplit(base_url).netloc
+    if current_url is None:
+            current_url = base_url
+    if page_data is None:
+        page_data = {}
+    current_url_domain = urlsplit(current_url).netloc
+    if current_url_domain != base_url_domain:
+        return
+    current_url_normalized = normalize_url(current_url)
+    if current_url_normalized in page_data:
+        return
+    current_html = get_html(current_url)
+    print(f"Crawling URL: {current_url}")
+    page_data[current_url_normalized] = extract_page_data(current_html, current_url)
+    if "outgoing_links" in page_data[current_url_normalized]:
+        for link in page_data[current_url_normalized]["outgoing_links"]:
+            crawl_page(base_url, link, page_data)
+    return page_data
