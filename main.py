@@ -1,6 +1,7 @@
 import asyncio
 import sys
 from crawl import crawl_site_async
+from json_report import write_json_report
 
 async def main():
     expected_command = "uv run main.py <base_url> <max_concurrent> <max_pages>"
@@ -28,14 +29,15 @@ async def main():
     except Exception as e:
         print(f"Error during crawl: {e}")
         sys.exit(1)
-    print(len(crawl_results))
+    """  print(len(crawl_results))
     for page in crawl_results.values():
         print(f"URL: {page['url']}")
         print(f"Heading: {page['heading']}")
         print(f"First Paragraph: {page['first_paragraph']}")
         print(f"Outgoing Links: {page['outgoing_links']}")
         print(f"Image URLs: {page['image_urls']}")
-        print()
+        print() """
+    write_json_report(crawl_results)
     sys.exit(0)
 
 if __name__ == "__main__":
